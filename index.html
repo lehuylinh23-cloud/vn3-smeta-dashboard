@@ -209,11 +209,82 @@ async function withAuditLock(task) {
     busy = false;
   }
 }
+const sharedAuditUrl = 'https://dkkwgjjbmjpqyzwhezvx.supabase.co/rest/v1/vn3_smeta_shared_audits';
+const sharedAuditKey = "sb_publishable_eUsi7Z_hRb251b0trYNvSw_klvONsXH";
+let sharedRevision = null;
+function syncMessage(vi, en, zh) {
+  return language === 'zh' ? zh : language === 'en' ? en : vi;
+}
+async function sharedRequest(query, options = {}) {
+  const {headers, ...request} = options;
+  return fetch(sharedAuditUrl + '?' + query, {
+    ...request, cache: 'no-store', signal: AbortSignal.timeout(45000),
+    headers: {apikey: sharedAuditKey, 'Content-Type': 'application/json', ...headers}
+  });
+}
+function readAttachments(payload) {
+  for (const record of Object.values(payload.records || {})) {
+    if (record.attachments === undefined) continue;
+    record.attachments = record.attachments.map(({name,type,lastModified,data}) => {
+      if (typeof name !== 'string' || typeof type !== 'string' || typeof data !== 'string' ||
+          !Number.isFinite(lastModified)) throw new Error('invalid attachment');
+      return new File([Uint8Array.from(atob(data), character => character.charCodeAt(0))], name, {type,lastModified});
+    });
+  }
+  if (!validBackup(payload)) throw new Error('invalid backup');
+  return payload;
+}
+async function serializeAudit(audit) {
+  const records = {...audit.records};
+  for (const [id, record] of Object.entries(records)) {
+    if (!record.attachments) continue;
+    const attachments = [];
+    for (const file of record.attachments) {
+      attachments.push({name:file.name, type:file.type, lastModified:file.lastModified, data:await fileContents(file)});
+    }
+    records[id] = {...record, attachments};
+  }
+  return {...audit, records};
+}
+async function readSharedAudit(year, columns) {
+  const response = await sharedRequest('year=eq.' + year + '&select=' + columns);
+  if (!response.ok) throw new Error('shared audit read failed');
+  return (await response.json())[0];
+}
 async function save(next) {
-  try { await auditStorage(activeYear, next); }
-  catch { notify(translate('Không thể ghi dữ liệu vào trình duyệt. Vui lòng kiểm tra dung lượng hoặc quyền lưu trữ.')); return false; }
-  state = next;
-  return true;
+  try {
+    const payload = await serializeAudit(next);
+    const revision = crypto.randomUUID();
+    const query = sharedRevision
+      ? 'year=eq.' + activeYear + '&revision=eq.' + sharedRevision + '&select=revision'
+      : 'select=revision';
+    const body = sharedRevision ? {payload,revision} : {year:Number(activeYear),payload,revision};
+    const response = await sharedRequest(query, {
+      method: sharedRevision ? 'PATCH' : 'POST',
+      headers: {Prefer:'return=representation'},
+      body: JSON.stringify(body)
+    });
+    if (response.status === 409 || (response.ok && !(await response.json()).length)) {
+      notify(syncMessage(
+        'Có cập nhật mới từ máy khác. Hãy đóng biểu mẫu, đợi đồng bộ rồi mở lại để lưu.',
+        'Someone saved an update. Close this form, wait for sync, then reopen it to save.',
+        '其他设备已保存更新。请关闭表单，等待同步后重新打开并保存。'
+      ));
+      return false;
+    }
+    if (!response.ok) throw new Error('shared audit write failed');
+    sharedRevision = revision;
+    state = next;
+    try { await auditStorage(activeYear, next); } catch { /* Server has already saved the audit. */ }
+    return true;
+  } catch {
+    notify(syncMessage(
+      'Không xác nhận được việc lưu dữ liệu dùng chung. Hãy kiểm tra kết nối và thử lại.',
+      'Could not confirm the shared save. Check your connection and try again.',
+      '无法确认共享数据已保存。请检查网络后重试。'
+    ));
+    return false;
+  }
 }
 function validBackup(data) {
   if (!data || data.version !== 1 || typeof data.assessor !== 'string' || !validDate(data.auditDate) ||
@@ -231,6 +302,17 @@ function validDate(value) {
   return Number.isFinite(+date) && date.toISOString().slice(0,10) === value;
 }
 async function loadYear(year) {
+  const shared = await readSharedAudit(year, 'revision,payload');
+  if (shared) {
+    const audit = readAttachments(shared.payload);
+    sharedRevision = shared.revision;
+    return audit;
+  }
+  const local = await loadLocalYear(year);
+  sharedRevision = null;
+  return local;
+}
+async function loadLocalYear(year) {
   const stored = await auditStorage(year);
   if (validBackup(stored)) return stored;
   const saved = JSON.parse(localStorage.getItem(yearlyKey(year)));
@@ -495,16 +577,8 @@ function fileContents(file) {
 }
 $('backup').onclick = () => withAuditLock(async () => {
   try {
-    const records = {...state.records};
-    for (const [id, record] of Object.entries(records)) {
-      if (!record.attachments) continue;
-      const attachments = [];
-      for (const file of record.attachments) {
-        attachments.push({name:file.name, type:file.type, lastModified:file.lastModified, data:await fileContents(file)});
-      }
-      records[id] = {...record, attachments};
-    }
-    download('VN3-SMETA-'+activeYear+'-backup.json',JSON.stringify({...state,records,year:activeYear},null,2),'application/json');
+    const audit = await serializeAudit(state);
+    download('VN3-SMETA-'+activeYear+'-backup.json',JSON.stringify({...audit,year:activeYear},null,2),'application/json');
   } catch { notify(translate('Không thể xuất bản sao lưu.')); }
 });
 $('restore').onclick = () => $('file').click();
@@ -513,16 +587,7 @@ $('file').onchange = () => withAuditLock(async () => {
   $('file').value = '';
   if (!file) return;
   try {
-    const incoming = JSON.parse(await file.text());
-    for (const record of Object.values(incoming.records || {})) {
-      if (record.attachments === undefined) continue;
-      record.attachments = record.attachments.map(({name,type,lastModified,data}) => {
-        if (typeof name !== 'string' || typeof type !== 'string' || typeof data !== 'string' ||
-            !Number.isFinite(lastModified)) throw new Error('invalid attachment');
-        return new File([Uint8Array.from(atob(data), character => character.charCodeAt(0))], name, {type,lastModified});
-      });
-    }
-    if (!validBackup(incoming)) throw new Error('invalid backup');
+    const incoming = readAttachments(JSON.parse(await file.text()));
     if ((incoming.year || incoming.auditDate.slice(0,4) || activeYear) !== activeYear) {
       notify(translate('Tệp sao lưu thuộc năm khác. Hãy chọn đúng năm đánh giá.'));
       return;
@@ -663,8 +728,29 @@ $('language').onchange = () => {
 };
 withAuditLock(async () => {
   try { state = await loadYear(activeYear); }
-  catch { notify(translate('Không đọc được dữ liệu đã lưu. Có thể khôi phục bằng bản sao lưu JSON.')); }
+  catch {
+    try { state = await loadLocalYear(activeYear); } catch { /* Start with an empty audit. */ }
+    notify(syncMessage('Chưa kết nối được dữ liệu dùng chung.', 'Shared data is unavailable.', '暂时无法连接共享数据。'));
+  }
   syncMeta();
   setView('checklist', topics[0]);
 });
+async function refreshSharedAudit() {
+  if (busy || document.hidden || $('editor').open) return;
+  const year = activeYear;
+  const startingRevision = sharedRevision;
+  try {
+    const current = await readSharedAudit(year, 'revision');
+    if (!current || current.revision === startingRevision) return;
+    const shared = await readSharedAudit(year, 'revision,payload');
+    if (!shared || busy || document.hidden || $('editor').open ||
+        activeYear !== year || sharedRevision !== startingRevision) return;
+    state = readAttachments(shared.payload);
+    sharedRevision = shared.revision;
+    syncMeta();
+    refresh();
+  } catch { /* Retry on the next refresh. */ }
+}
+setInterval(refreshSharedAudit, 10000);
+document.addEventListener('visibilitychange', refreshSharedAudit);
 </script></body></html>
