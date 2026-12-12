@@ -5,7 +5,19 @@
 body{background:#eef3f8}main{max-width:1550px;display:grid;grid-template-columns:minmax(245px,285px) minmax(0,1fr);gap:20px;align-items:start}.workspace{min-width:0}.topic-rail{background:#fff;border:1px solid var(--line);border-radius:14px;position:sticky;top:16px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}.rail-heading{padding:17px;border-bottom:1px solid var(--line)}.rail-heading h2{font-size:1.05rem;margin:0 0 12px}#totalProgress span,.topic-link span{display:flex;align-items:baseline;gap:6px;font-size:.875rem}#totalProgress strong,.topic-link strong{margin-left:auto;font-size:.8rem;color:var(--muted)}#topicLinks{overflow:auto;padding:7px}.topic-link{display:block;width:100%;background:white;text-align:left;border:1px solid transparent;padding:8px 9px;margin:0 0 3px}.topic-link b{font-size:.8rem;color:#44627c}.topic-link progress,#totalProgress progress{display:block;height:6px;margin-top:6px}.topic-link.selected{border-color:#a7d7cb;background:#e6f6f2;color:#084e45}.topic-link.selected b,.topic-link.selected strong{color:#084e45}.hero{padding:24px 27px}.hero p{margin-bottom:6px}.hero h1{font-size:clamp(1.6rem,3vw,2.25rem)}#work{scroll-margin-top:12px}.question-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:17px;margin-bottom:12px}.question-meta{display:flex;justify-content:space-between;align-items:center;color:#426078;font-size:.875rem;font-weight:700;gap:8px}.question-card h3{margin:9px 0 5px;font-size:1.07rem;line-height:1.45}.english{color:var(--muted);margin:0 0 12px;line-height:1.45}.question-controls{display:flex;align-items:end;gap:10px;margin:12px 0}.question-controls label{min-width:min(230px,50%)}.question-card details{background:#f3f7fa}.question-card summary{font-size:.9rem;color:#23455b}.question-guidance,.record-line{white-space:pre-line;overflow-wrap:anywhere}.record-line{font-size:.9rem;color:#334d62}.record-line strong{margin-right:.5em}@media(max-width:860px){main{grid-template-columns:minmax(205px,225px) minmax(0,1fr);gap:12px}.stats{grid-template-columns:repeat(3,1fr)}.audit{grid-template-columns:1fr 1fr}.backup{grid-column:1/-1}}@media(max-width:640px){main{display:block;padding:12px}.topic-rail{position:static;max-height:260px;margin-bottom:12px}#topicLinks{display:grid;grid-template-columns:1fr 1fr;gap:4px}.topic-link{margin:0}.hero{padding:17px}.stats{grid-template-columns:repeat(2,1fr)}.question-controls{flex-wrap:wrap}.question-controls label{width:100%}.question-card{padding:12px}}
 header #language{width:auto;min-width:115px}.audit{grid-template-columns:1fr 1fr 1.5fr auto}@media(max-width:1050px){.audit{grid-template-columns:1fr 1fr}.backup{grid-column:auto}}@media(max-width:640px){header #language{margin-left:auto}header>button{margin-left:0}.audit{grid-template-columns:1fr 1fr}}
 #report{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;scroll-margin-top:12px}#reportYear{color:var(--teal);font-size:1rem;margin-left:7px}.report-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.report-tabs [aria-pressed=true]{background:#164c48;color:white;border-color:#164c48}.report-note{color:var(--muted);font-size:.9rem}.score-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:12px}.score-card,.finding-card{padding:15px;border:1px solid var(--line);border-radius:12px}.score-card h3,.finding-card h3{margin:0 0 10px;font-size:1.02rem}.score-values{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#eff7f5;padding:9px;border-radius:8px}.score-values span,.finding-card dt{font-size:.85rem;color:var(--muted)}.score-values strong{display:block;font-size:1.35rem;color:#0b6358}.score-counts{font-size:.85rem;color:var(--muted)}.score-card button span{background:#edf4f4;padding:2px 6px;border-radius:4px;margin-left:2px}.report-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.finding-card{margin-bottom:12px;border-left:4px solid #af6824}.finding-meta{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.9rem;margin-bottom:10px}.finding-card dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:#f3f7fa;padding:9px;border-radius:8px}.finding-card dd{margin:3px 0 0;overflow-wrap:anywhere}.finding-card button{margin-top:9px}@media(max-width:640px){.report-filters,.finding-card dl{grid-template-columns:1fr}#report{padding:12px}}
-#editorNotice:empty{display:none}#editorNotice{padding:0 20px;color:#9b2431}</style></head>
+#editorNotice:empty{display:none}#editorNotice{padding:0 20px;color:#9b2431}</style><style>
+#viewer{width:min(1160px,96vw);height:92dvh;background:#edf2f7}
+#viewer[open]{display:flex;flex-direction:column}
+#viewer header{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:white;color:#18334d;padding:12px;position:static}
+#viewer strong{flex:1 1 180px;overflow-wrap:anywhere}
+#media{flex:1;min-height:0;overflow:auto;display:grid;place-items:center}
+#media iframe,#media img{width:100%;height:100%;min-height:0;object-fit:contain;border:none;display:block}
+#media{grid-template:100% / 100%}
+#media img{cursor:zoom-in}
+#media img.large{width:180%;max-width:none;height:auto;max-height:none;place-self:start;cursor:zoom-out}
+#media pre{white-space:pre-wrap;overflow-wrap:anywhere;align-self:start;padding:16px}
+button[data-view]{white-space:normal;overflow-wrap:anywhere;margin:3px;color:#075b86}
+</style></head>
 <body><header><div class="brand"><span class="logo">V3</span><div><strong>VN3</strong><small>SMETA Audit</small></div></div><nav aria-label="Điều hướng"><button class="active" data-view="overview">Tổng quan</button><button data-view="checklist">Checklist</button><button data-view="report">Báo cáo kết quả</button><button data-view="cap">Khắc phục</button></nav><select id="language" aria-label="Ngôn ngữ"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh">简体中文</option></select><button id="export">Xuất CSV</button></header>
 <main><aside class="topic-rail" aria-label="Chủ đề đánh giá"><div class="rail-heading"><h2>Chủ đề đánh giá</h2><div id="totalProgress"></div></div><div id="topicLinks"></div></aside><div class="workspace"><section class="hero"><div><p>VN3 / TRÁCH NHIỆM XÃ HỘI</p><h1>Đánh giá nội bộ SMETA</h1><div>Checklist và kế hoạch khắc phục</div></div><button id="begin">Mở checklist</button></section>
 <section class="audit" aria-label="Thông tin đợt đánh giá"><label>Năm đánh giá<select id="year"></select></label><label>Ngày đánh giá<input type="date" id="auditDate"></label><label>Người đánh giá<input id="assessor" maxlength="160" placeholder="Nhập họ tên"></label><div class="backup"><button id="backup">Sao lưu</button><button id="restore">Khôi phục</button><input hidden id="file" type="file" accept=".json"></div><small>Dữ liệu của đợt đánh giá được lưu trong trình duyệt này.</small></section>
@@ -22,6 +34,7 @@ header #language{width:auto;min-width:115px}.audit{grid-template-columns:1fr 1fr
 <div id="questionCards"></div><div id="capTable" class="scroll"><table><thead><tr><th scope="col">Mã</th><th scope="col">Câu hỏi</th><th scope="col">Trạng thái</th><th scope="col">Mức độ gợi ý</th><th scope="col"></th></tr></thead><tbody id="results"></tbody></table></div>
 <div class="paging"><span id="resultCount"></span><div><button id="prev">Trang trước</button> <button id="next">Trang sau</button></div></div></section>
 <footer>Nguồn: SMETA check list audit.xlsx · Mức độ, thời hạn và cách xác minh là gợi ý Sedex 2019 theo checklist nguồn.</footer></div></main>
+<dialog id="viewer" aria-labelledby="filename"><header><strong id="filename"></strong><button id="backFile">‹</button><span id="counter"></span><button id="nextFile">›</button><button id="getFile"></button><button id="exitFile" autofocus></button></header><div id="media"></div></dialog>
 <dialog id="editor"><form id="editForm"><div class="dialog-top"><h2 id="qTitle"></h2><button type="button" id="close">Đóng</button></div><div class="dialog-body"><div id="question"></div><details open><summary>Hướng dẫn tuân thủ</summary><p id="guidance"></p><small id="reference"></small></details>
 <label>Kết quả<select id="answer"><option value="">Chờ đánh giá</option><option value="yes">Có / Yes</option><option value="no">Không / No</option><option value="na">Không áp dụng / N/A</option></select></label>
 <label><span id="findingLabel">Phát hiện vi phạm</span><textarea id="finding"></textarea></label>
@@ -438,7 +451,7 @@ function renderRows() {
         <h3>${escape(checklistText(question))}</h3>
         <div class="question-controls"><label>${translate('Kết quả')}<select data-answer-id="${escape(id)}" aria-label="${translate('Kết quả câu')} ${escape(id)}">${['','yes','no','na'].map(value => `<option value="${value}" ${value===answer?'selected':''}>${statusLabel(value)}</option>`).join('')}</select></label><button data-id="${escape(id)}">${translate(answer === 'no' ? 'Bằng chứng và CAP' : 'Chi tiết đánh giá')}</button></div>
         ${r.finding && (answer === 'no' || answer === 'na') ? `<p class="record-line"><strong>${translate(answer==='na'?'Lý do không áp dụng':'Phát hiện vi phạm')}</strong> ${escape(r.finding)}</p>` : ''}
-        ${r.evidence || r.attachments?.length ? `<p class="record-line"><strong>${translate('Bằng chứng')}</strong> ${escape([r.evidence, ...(r.attachments || []).map(file => file.name)].filter(Boolean).join(' · '))}</p>` : ''}
+        ${r.evidence || r.attachments?.length ? `<p class="record-line"><strong>${translate('Bằng chứng')}</strong> ${escape(r.evidence || '')} ${fileButtons(id,r.attachments)}</p>` : ''}
         <details><summary>${translate('Hướng dẫn tuân thủ')}</summary><p class="question-guidance">${escape(checklistText(guidance))}</p><small>${escape([severity,timescale,method,source].map(referenceText).filter(Boolean).join(' · '))}</small></details>
       </article>`;
     }).join('') || '<p>'+translate('Không có câu hỏi phù hợp.')+'</p>';
@@ -447,7 +460,7 @@ function renderRows() {
     const status = view === 'cap' ? capStatus(r) : r.answer || '';
     return `<tr><td>${escape(q[0])}</td><td>${escape(checklistText(q[2]))}</td>
       <td><span class="pill ${status}">${statusLabel(status)}</span>${view==='cap' ? `<small>${escape([r.owner,r.due].filter(Boolean).join(' · '))}</small>` : ''}</td>
-      <td>${escape(severityName(q[4]))}</td><td><button data-id="${escape(q[0])}" aria-label="${translate('Mở câu')} ${escape(q[0])}">${translate('Mở')}</button></td></tr>`;
+      <td>${escape(severityName(q[4]))}</td><td><button data-id="${escape(q[0])}" aria-label="${translate('Mở câu')} ${escape(q[0])}">${translate('Mở')}</button>${fileButtons(q[0],r.attachments)}</td></tr>`;
   }).join('') || '<tr><td colspan="5">'+translate('Không có câu hỏi phù hợp.')+'</td></tr>';
   const topicIndex = topics.indexOf(topic);
   const checklist = view === 'checklist';
@@ -495,6 +508,54 @@ function edit(id, proposed) {
   $('editor').showModal();
   if (proposed !== undefined) $(proposed === 'na' || proposed === 'no' ? 'finding' : proposed ? 'evidenceFiles' : 'answer').focus();
 }
+const viewText=()=>syncMessage('Xem','View','查看');
+function fileButtons(id,files=[]){
+ return files.map((f,i)=>'<button type="button" data-view="'+escape(id)+'" data-pos="'+i+'">'+viewText()+' · '+escape(f.name)+'</button>').join('');
+}
+let previewURL;
+function clearPreview(){
+ $('media').replaceChildren();
+ if(previewURL) URL.revokeObjectURL(previewURL);
+ previewURL=null;
+}
+$('viewer').onclose=clearPreview;
+$('exitFile').onclick=()=>$('viewer').close();
+function preview(files,i){
+ const f=files?.[i];
+ if(!f)return;
+ clearPreview();
+ const area=$('media'), dlg=$('viewer');
+ $('filename').textContent=f.name;
+ $('counter').textContent=(i+1)+' / '+files.length;
+ $('backFile').disabled=i===0;
+ $('nextFile').disabled=i===files.length-1;
+ $('backFile').ariaLabel=syncMessage('Tệp trước','Previous file','上一个');
+ $('nextFile').ariaLabel=syncMessage('Tệp sau','Next file','下一个');
+ $('backFile').onclick=()=>preview(files,i-1);
+ $('nextFile').onclick=()=>preview(files,i+1);
+ $('getFile').textContent=translate('Tải xuống');
+ $('getFile').onclick=()=>download(f.name,f,f.type);
+ $('exitFile').textContent=translate('Đóng');
+ if(!dlg.open)dlg.showModal();
+ const fail=()=>area.textContent=syncMessage('Không thể xem trực tiếp tệp này. Anh/chị có thể chọn Tải xuống.','Preview unavailable. Use Download.','无法预览，请下载。');
+ const ext=f.name.split('.').pop().toLowerCase();
+ const types=new Map(Object.entries({png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',gif:'image/gif',bmp:'image/bmp',avif:'image/avif',pdf:'application/pdf'}));
+ const type=types.get(ext)||([...types.values()].includes(f.type)?f.type:null);
+ if(type){
+   const pdf=type==='application/pdf';
+   const el=document.createElement(pdf?'iframe':'img');
+   el.title=el.alt=f.name;
+   if(!pdf)el.onclick=()=>el.classList.toggle('large');
+   el.onerror=()=>{if(area.contains(el))fail()};
+   previewURL=URL.createObjectURL(f.slice(0,f.size,type));
+   el.src=previewURL+(pdf?'#view=FitH':'');
+   area.append(el);
+ }else if(['txt','csv','log','md'].includes(ext)){
+   const pre=document.createElement('pre');area.append(pre);
+   f.text().then(t=>pre.textContent=t).catch(()=>{if(area.contains(pre))fail()});
+ }else fail();
+ area.scrollTo(0,0);
+}
 function renderEvidenceFiles() {
   $('evidenceList').replaceChildren(...draftFiles.map((file, index) => {
     const row = document.createElement('p');
@@ -510,7 +571,9 @@ function renderEvidenceFiles() {
       $('evidenceFiles').focus();
     };
     row.style.overflowWrap = 'anywhere';
-    row.append(file.name + ' ', downloadButton, ' ', removeButton);
+    const view=document.createElement('button');
+    view.type='button';view.textContent=viewText();view.onclick=()=>preview(draftFiles,index);
+    row.append(file.name + ' ', view, ' ', downloadButton, ' ', removeButton);
     return row;
   }));
 }
@@ -568,6 +631,8 @@ $('questionCards').onchange = e => {
   edit(id, proposed);
 };
 $('questionCards').onclick = $('results').onclick = e => {
+  const link=e.target.closest('[data-view]');
+  if(link)return preview(record(link.dataset.view).attachments,Number(link.dataset.pos));
   const button = e.target.closest('[data-id]');
   if (button) edit(button.dataset.id);
 };
