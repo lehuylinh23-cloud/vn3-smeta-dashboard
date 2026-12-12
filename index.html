@@ -27,7 +27,7 @@ header #language{width:auto;min-width:115px}.audit{grid-template-columns:1fr 1fr
 <label><span id="findingLabel">Phát hiện vi phạm</span><textarea id="finding"></textarea></label>
 <fieldset><legend>Bằng chứng đã kiểm tra</legend>
 <label>Tải ảnh hoặc tệp minh chứng (không bắt buộc)<input id="evidenceFiles" type="file" multiple></label>
-<small>Tệp được lưu trên trình duyệt này. Bản sao lưu JSON bao gồm các tệp đã đính kèm.</small>
+<small>Tệp được đồng bộ cùng câu trả lời khi lưu thành công. Bản sao lưu JSON bao gồm các tệp đã đính kèm.</small>
 <div id="evidenceList" aria-live="polite"></div>
 <label id="legacyEvidence" hidden>Ghi chú bằng chứng đã lưu<textarea id="evidence"></textarea></label></fieldset>
 <fieldset id="capFields"><legend>Kế hoạch khắc phục</legend><label>Nguyên nhân gốc<textarea id="root"></textarea></label><label>Hành động khắc phục<textarea id="action"></textarea></label><div class="dates"><label>Người phụ trách<input id="owner"></label><label>Hạn thống nhất<input type="date" id="due"></label><label>Ngày xác nhận đóng<input type="date" id="closed"></label></div></fieldset></div><p id="editorNotice" role="status"></p><div class="dialog-bottom"><button class="primary">Lưu đánh giá</button></div></form></dialog>
@@ -59,7 +59,7 @@ const words = {
 'Phát hiện vi phạm':['Non-compliance finding','违规发现'],
 'Tải ảnh hoặc tệp minh chứng (không bắt buộc)':['Attach photos or evidence files (optional)','上传照片或证据文件（选填）'],
 'Ghi chú bằng chứng đã lưu':['Saved evidence notes','已保存的证据备注'],
-'Tệp được lưu trên trình duyệt này. Bản sao lưu JSON bao gồm các tệp đã đính kèm.':['Files are stored in this browser and included in JSON backups.','文件保存在此浏览器中，并包含在 JSON 备份中。'],
+'Tệp được đồng bộ cùng câu trả lời khi lưu thành công. Bản sao lưu JSON bao gồm các tệp đã đính kèm.':['Files sync with saved answers and are included in JSON backups.','文件随已保存的答案同步，并包含在 JSON 备份中。'],
 'Tải xuống':['Download','下载'],'Gỡ tệp':['Remove file','移除文件'],
 'Không thể xuất bản sao lưu.':['Could not export the backup.','无法导出备份。'],
 'Kế hoạch khắc phục':['Corrective action plan','整改计划'],'Nguyên nhân gốc':['Root cause','根本原因'],'Hành động khắc phục':['Corrective action','整改措施'],'Người phụ trách':['Owner','责任人'],
@@ -214,9 +214,9 @@ let sharedRevision = null;
 function syncMessage(vi, en, zh) {
   return language === 'zh' ? zh : language === 'en' ? en : vi;
 }
-async function sharedRequest(query, options = {}) {
+async function sharedRequest(query, options = {}, path = '') {
   const {headers, ...request} = options;
-  return fetch(sharedAuditUrl + '?' + query, {
+  return fetch(path ? new URL(path,sharedAuditUrl) : sharedAuditUrl + '?' + query, {
     ...request, cache: 'no-store', signal: AbortSignal.timeout(45000),
     headers: {apikey: sharedAuditKey, 'Content-Type': 'application/json', ...headers}
   });
@@ -250,7 +250,43 @@ async function readSharedAudit(year, columns) {
   if (!response.ok) throw new Error('shared audit read failed');
   return (await response.json())[0];
 }
-async function save(next) {
+async function save(next, key, id) {
+  try {
+    if (!sharedRevision || !key) return await saveWhole(next);
+    const delta = (audit) => id ? {records:audit.records[id] ? {[id]:audit.records[id]} : {}} : {records:{},[key]:audit[key]};
+    const changes = await serializeAudit(delta(next));
+    let expected = sharedRevision;
+    let candidate = next;
+    for (let attempt=0; attempt<3; attempt++) {
+      const revision = crypto.randomUUID();
+      const response = await sharedRequest('', {
+        method:'POST',
+        body:JSON.stringify({y:Number(activeYear),expected,changes,new_revision:revision})
+      }, 'rpc/vn3_smeta_patch_v1');
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      if (await response.json() === true) {
+        sharedRevision = revision;
+        state = candidate;
+        try { await auditStorage(activeYear,state); } catch {}
+        if (!id) refresh();
+        return true;
+      }
+      const row = await readSharedAudit(activeYear,'revision,payload');
+      if (!row) break;
+      const latest = readAttachments(row.payload);
+      const signature = async a => JSON.stringify(await serializeAudit(delta(a)),(k,v)=>
+        v && typeof v==='object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a],[b])=>a.localeCompare(b))) : v);
+      if (await signature(state) !== await signature(latest)) break;
+      expected = row.revision;
+      candidate = id ? {...latest,records:{...latest.records,[id]:next.records[id]}} : {...latest,[key]:next[key]};
+    }
+    notify(syncMessage('Mục này vừa được cập nhật. Hãy sao chép nội dung đang nhập, đóng và mở lại sau khi đồng bộ.','Update conflict. Copy your draft, close and reopen after sync.','更新冲突，请复制内容，同步后重新打开。'));
+  } catch (error) {
+    notify(syncMessage('Chưa xác nhận được việc lưu. Vui lòng thử lại.','Save not confirmed. Please retry.','未确认保存，请重试。')+' '+error.message);
+  }
+  return false;
+}
+async function saveWhole(next) {
   try {
     const payload = await serializeAudit(next);
     const revision = crypto.randomUUID();
@@ -434,7 +470,10 @@ function updateRequirements() {
   $('finding').required = answer === 'no' || answer === 'na';
   $('findingLabel').textContent = translate(answer === 'na' ? 'Lý do không áp dụng' : 'Phát hiện vi phạm');
   const closing = answer === 'no' && Boolean($('closed').value);
-  for (const id of ['root','action','owner','due']) $(id).required = closing;
+  for (const id of ['root','action','owner','due']) {
+    $(id).required = closing;
+    if (!closing) $(id).setCustomValidity('');
+  }
 }
 function edit(id, proposed) {
   const q = questions.find(question => question[0] === id);
@@ -493,7 +532,8 @@ $('editForm').onsubmit = event => {
   if (r.answer !== 'no') r.closed = '';
   if (draftFiles.length) r.attachments = [...draftFiles];
   withAuditLock(async () => {
-    if (await save({...state, records:{...state.records,[selected]:r}})) {
+    if (await save({...state, records:{...state.records,[selected]:r}}, "records", selected)) {
+      syncMeta();
       $('editor').close();
       refresh();
       notify(translate('Đã lưu đánh giá') + ' ' + selected);
@@ -550,7 +590,7 @@ function navigateChecklist(direction) {
 $('prev').onclick = () => navigateChecklist(-1);
 $('next').onclick = () => navigateChecklist(1);
 for (const id of ['assessor','auditDate']) $(id).onchange = () => withAuditLock(async () => {
-  if (!await save({...state,[id]:$(id).value})) syncMeta();
+  if (!await save({...state,[id]:$(id).value},id)) syncMeta();
 });
 function download(name, value, type) {
   const url = URL.createObjectURL(new Blob([value],{type}));
