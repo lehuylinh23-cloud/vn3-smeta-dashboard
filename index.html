@@ -59,7 +59,7 @@ const words = {
 'Dữ liệu của đợt đánh giá được lưu trong trình duyệt này.':['Each audit year is stored in this browser.','各年度审核数据保存在当前浏览器中。'],
 'Chủ đề đánh giá':['Audit topics','审核主题'],'Tiến độ chung':['Overall progress','总体进度'],'Tiến độ theo nhóm':['Progress by topic','各主题进度'],
 'Số câu đã đánh giá, gồm cả những câu đã xác nhận không áp dụng.':['Answered questions, including those marked not applicable.','已审核题数，包括确认不适用的题目。'],
-'Tổng số câu':['Total questions','题目总数'],'Đã đánh giá':['Answered','已审核'],'Chờ đánh giá':['Pending','待审核'],'Phát hiện còn mở':['Open findings','未关闭的问题'],'CAP quá hạn':['Overdue actions','逾期整改'],
+'Tổng số câu':['Total questions','题目总数'],'Đã đánh giá':['Answered','已审核'],'Chờ đánh giá':['Pending','待审核'],'Phát hiện còn mở':['Open findings','未关闭的问题'],'Xếp hạng nhà máy':['Factory rating','工厂评级'],
 'Có':['Yes','是'],'Không':['No','否'],'Không áp dụng':['Not applicable','不适用'],'Còn mở':['Open','未关闭'],'Quá hạn':['Overdue','已逾期'],'Đã đóng':['Closed','已关闭'],
 'Kế hoạch khắc phục (CAP)':['Corrective Action Plan (CAP)','整改计划（CAP）'],'Toàn bộ checklist':['All questions','全部题目'],
 'Theo dõi hạn xử lý và xác nhận đóng các câu trả lời Không.':['Track due dates and verify closure for non-compliant answers.','跟踪不符合项的整改期限并验证关闭。'],
@@ -393,8 +393,11 @@ function renderSummary() {
     const active = view !== 'overview' && $('topic').value === topic;
     return `<button class="topic-link${active?' selected':''}" data-topic="${index}" aria-pressed="${active}"><span><b>${escape(topic.split(' · ')[0])}</b> ${escape(topicName(topic))}<strong>${Math.round(100*done/rows.length)}%</strong></span><progress aria-label="${translate('Tiến độ')} · ${escape(topicName(topic))}" value="${done}" max="${rows.length}"></progress></button>`;
   }).join('');
-  const cards = [['Tổng số câu',questions.length],['Đã đánh giá',assessed],['Chờ đánh giá',questions.length-assessed],['Phát hiện còn mở',open],['CAP quá hạn',late]];
-  $('stats').innerHTML = cards.map(([name,value],i) => `<div class="stat ${i>2?'hot':''}"><span>${translate(name)}</span><strong>${value}</strong></div>`).join('');
+  const worst=questions.filter(q=>state.records[q[0]]?.answer==='no').sort((a,b)=>rankSeverity(a)-rankSeverity(b))[0];
+  const rating=worst?(language==='zh'?severityName(worst[4]):severityCode(worst[4])):assessed?syncMessage('Chưa phát hiện vi phạm','No findings','未发现违规'):syncMessage('Chưa đánh giá','Not assessed','尚未审核');
+  const hue=worst?['#941336','#c12929','#ac5006','#856000'][rankSeverity(worst)]:assessed?'#08765a':'#52657a';
+  const cards = [['Tổng số câu',questions.length],['Đã đánh giá',assessed],['Chờ đánh giá',questions.length-assessed],['Phát hiện còn mở',open],['Xếp hạng nhà máy',rating]];
+  $('stats').innerHTML = cards.map(([name,value],i) => `<div class="stat ${i>2?'hot':''}"><span>${translate(name)}</span><strong${i===4?` style="color:${hue};font-size:clamp(17px,1.5vw,24px);line-height:1.2;white-space:normal" title="${worst?escape(worst[0]):''}"`:''}>${value}</strong></div>`).join('');
   $('progressText').textContent = Math.round(100*assessed/questions.length) + (language === 'zh' ? '% 已完成' : language === 'en' ? '% complete' : '% hoàn thành');
   $('groups').innerHTML = topics.map((topic,i) => {
     const rows = questions.filter(q => q[1] === topic).map(q => record(q[0]));
