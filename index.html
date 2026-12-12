@@ -26,7 +26,7 @@ header #language{width:auto;min-width:115px}.audit{grid-template-columns:1fr 1fr
 <label>Kết quả<select id="answer"><option value="">Chờ đánh giá</option><option value="yes">Có / Yes</option><option value="no">Không / No</option><option value="na">Không áp dụng / N/A</option></select></label>
 <label><span id="findingLabel">Phát hiện vi phạm</span><textarea id="finding"></textarea></label>
 <fieldset><legend>Bằng chứng đã kiểm tra</legend>
-<label>Tải ảnh hoặc tệp minh chứng<input id="evidenceFiles" type="file" multiple></label>
+<label>Tải ảnh hoặc tệp minh chứng (không bắt buộc)<input id="evidenceFiles" type="file" multiple></label>
 <small>Tệp được lưu trên trình duyệt này. Bản sao lưu JSON bao gồm các tệp đã đính kèm.</small>
 <div id="evidenceList" aria-live="polite"></div>
 <label id="legacyEvidence" hidden>Ghi chú bằng chứng đã lưu<textarea id="evidence"></textarea></label></fieldset>
@@ -57,11 +57,10 @@ const words = {
 'Bằng chứng':['Evidence','证据'],'Lý do không áp dụng':['Reason for N/A','不适用原因'],'Phát hiện':['Finding','审核发现'],'Hướng dẫn tuân thủ':['Compliance guidance','合规指南'],
 'Bằng chứng đã kiểm tra':['Evidence reviewed','已核查证据'],
 'Phát hiện vi phạm':['Non-compliance finding','违规发现'],
-'Tải ảnh hoặc tệp minh chứng':['Attach photos or evidence files','上传照片或证据文件'],
+'Tải ảnh hoặc tệp minh chứng (không bắt buộc)':['Attach photos or evidence files (optional)','上传照片或证据文件（选填）'],
 'Ghi chú bằng chứng đã lưu':['Saved evidence notes','已保存的证据备注'],
 'Tệp được lưu trên trình duyệt này. Bản sao lưu JSON bao gồm các tệp đã đính kèm.':['Files are stored in this browser and included in JSON backups.','文件保存在此浏览器中，并包含在 JSON 备份中。'],
 'Tải xuống':['Download','下载'],'Gỡ tệp':['Remove file','移除文件'],
-'Vui lòng đính kèm ảnh hoặc tệp minh chứng.':['Please attach a photo or evidence file.','请附上照片或证据文件。'],
 'Không thể xuất bản sao lưu.':['Could not export the backup.','无法导出备份。'],
 'Kế hoạch khắc phục':['Corrective action plan','整改计划'],'Nguyên nhân gốc':['Root cause','根本原因'],'Hành động khắc phục':['Corrective action','整改措施'],'Người phụ trách':['Owner','责任人'],
 'Hạn thống nhất':['Agreed due date','约定完成日期'],'Ngày xác nhận đóng':['Verified closure date','验证关闭日期'],'Đóng':['Close','关闭'],'Lưu đánh giá':['Save assessment','保存审核'],
@@ -458,7 +457,6 @@ function edit(id, proposed) {
   if (proposed !== undefined) $(proposed === 'na' || proposed === 'no' ? 'finding' : proposed ? 'evidenceFiles' : 'answer').focus();
 }
 function renderEvidenceFiles() {
-  $('evidenceFiles').setCustomValidity('');
   $('evidenceList').replaceChildren(...draftFiles.map((file, index) => {
     const row = document.createElement('p');
     const downloadButton = document.createElement('button');
@@ -492,11 +490,6 @@ $('editForm').onsubmit = event => {
       return;
     }
   }
-  if (['yes','no'].includes(r.answer) && !r.evidence && !draftFiles.length) {
-    $('evidenceFiles').setCustomValidity(translate('Vui lòng đính kèm ảnh hoặc tệp minh chứng.'));
-    $('evidenceFiles').reportValidity();
-    return;
-  }
   if (r.answer !== 'no') r.closed = '';
   if (draftFiles.length) r.attachments = [...draftFiles];
   withAuditLock(async () => {
@@ -509,11 +502,9 @@ $('editForm').onsubmit = event => {
 };
 for (const key of fields) $(key).addEventListener('input', () => $(key).setCustomValidity(''));
 $('answer').onchange = () => {
-  $('evidenceFiles').setCustomValidity('');
   $('finding').setCustomValidity('');
   updateRequirements();
 };
-$('evidence').addEventListener('input', () => $('evidenceFiles').setCustomValidity(''));
 $('editor').addEventListener('cancel', event => { if (busy) event.preventDefault(); });
 $('closed').onchange = updateRequirements;
 $('close').onclick = () => $('editor').close();
